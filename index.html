@@ -1,0 +1,333 @@
+
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>CA Ski Map.</title>
+    	<link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.0/dist/leaflet.css"/>
+        <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.14.0/css/all.css">
+        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.1.0/jquery.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chroma-js/1.3.4/chroma.min.js"></script>
+	<link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.14.0/css/all.css">
+
+    <style>
+ 	html, body, #map { width: 100%; height: 100%; margin: 0; background: #fff; }
+
+    .bivar-legend {
+    background: white;
+    padding: 8px;
+    border-radius: 6px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.2);
+    font: 13px Arial, sans-serif;
+}
+
+.bivar-legend table {
+    border-collapse: collapse;
+    margin: 4px auto;
+}
+
+.bivar-legend td {
+    width: 22px;
+    height: 22px;
+}
+.bivar-legend-labels {
+    text-align: center;
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+
+
+
+
+    
+    </style>
+    	<link href="https://fonts.googleapis.com/css?family=Titillium+Web" rel="stylesheet">
+	<script src="https://unpkg.com/leaflet@1.7.0/dist/leaflet.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-ajax/2.1.0/leaflet.ajax.min.js"></script>
+	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.1.0/jquery.min.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/chroma-js/1.3.4/chroma.min.js"></script>
+    
+
+</head>
+<body>
+
+<div id="map"></div>
+<script>
+
+ 
+var mymap = L.map('map', {
+    center: [38.91985892854265, -120.02102834125446], 
+    zoom: 10, 
+    maxZoom: 30,
+    minZoom: 6,
+    detectRetina: true 
+});
+
+L.control.scale({
+    position: 'bottomleft',
+    imperial: true,
+    metric: true
+}).addTo(mymap);
+
+
+
+L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png').addTo(mymap);
+
+
+
+var ski_listings = null; 
+var ca_income = null;
+
+
+var skiIcon = L.icon({
+    iconUrl: "https://static.thenounproject.com/png/4031750-512.png",
+    iconSize: [32, 32],
+    iconAnchor: [16, 32],
+    popupAnchor: [0, -28]
+});
+
+ski_listings = L.geoJson.ajax("assets/ca_ski_resorts.geojson", {
+    pointToLayer: function(feature, latlng) {
+        return L.marker(latlng, { icon: skiIcon });
+    },
+    onEachFeature: function(feature, layer) {
+        layer.bindPopup("<b>" + feature.properties.name + "</b>");
+    }
+});
+
+
+function getIncomeColor(value) {
+    return value > 80000 ? '#08519c' :     // high income
+           value > 65000 ? '#3182bd' :     // mid income
+                           '#bdd7e7';      // low income
+}
+// Legend for income classes
+var legend = L.control({ position: 'bottomright' });
+
+legend.onAdd = function (map) {
+    var div = L.DomUtil.create('div', 'info legend');
+    var grades = [0, 70000, 90000];
+    var labels = [];
+    var from, to;
+
+    for (var i = 0; i < grades.length; i++) {
+        from = grades[i];
+        to = grades[i + 1];
+
+        labels.push(
+            '<i style="background:' + getIncomeColor(from + 1) + '"></i> ' +
+            (i === 0 ? '< $65,000'
+             : i === 1 ? '$65,000 – $85,000'
+             : '> $85,000')
+        );
+    }
+
+    div.innerHTML = labels.join('<br>');
+    return div;
+};
+
+legend.addTo(mymap);
+
+
+
+
+var skiCounties = [
+    "Mono",
+    "Placer",
+    "El Dorado",
+    "Alpine",
+    "Siskiyou",
+    "San Bernardino",
+    "Los Angeles",
+    "Nevada",
+    "Amador",
+    "Tuolumne",
+    "Calaveras",
+    "Mariposa",
+    "Shasta"
+];
+
+
+
+var incomeByCounty = {
+    "Mono": 86953,
+    "Placer": 114700,
+    "El Dorado": 48876,
+    "Alpine": 80156,
+    "Siskiyou": 61333,
+    "San Bernardino": 63988,
+    "Los Angeles": 87760,
+    "Nevada": 76300,
+    "Amador": 81620,
+    "Tuolumne": 72359,
+    "Calaveras": 79877,
+    "Mariposa": 60977,
+    "Shasta": 59315
+};
+
+
+
+// 3-class color scale based on income
+function getIncomeColor(v) {
+    if (v == null) return "#ffffff"; 
+
+    return v > 85000 ? "#08519c" :   
+           v > 65000 ? "#3182bd" :   
+                       "#bdd7e7";    
+}
+
+var skiIntensityByCounty = {
+    "Mono": 2,       
+    "Placer": 2,     
+    "El Dorado": 1,  
+    "Alpine": 1,
+    "Siskiyou": 1,   
+    "San Bernardino": 2,
+    "Los Angeles": 1,
+    "Nevada": 1,
+    "Amador": 0,
+
+};
+
+
+
+
+function getIncomeClass(v) {
+    if (v == null) return 0;
+    if (v > 80000) return 2;   // high
+    if (v > 65000) return 1;   // mid
+    return 0;                  // low
+}
+
+
+function getSkiClass(v) {
+    if (!v || v <= 0) return 0; 
+    if (v >= 2) return 2;       
+    return 1;                   
+}
+
+// 3×3 bivariate color matrix
+
+var bivarColors = [
+    // ski = 0 (no/low ski)
+    ['#f0f0f0', '#d9d9d9', '#bdbdbd'], 
+    // ski = 1 (some ski)
+    ['#c7e9c0', '#a1d99b', '#74c476'],
+    // ski = 2 (high ski intensity)
+    ['#41b6c4', '#2c7fb8', '#253494']
+];
+
+
+function getBivariateColor(income, skiIntensity) {
+    var ic = getIncomeClass(income);       
+    var sc = getSkiClass(skiIntensity);    
+    return bivarColors[sc][ic];
+}
+
+//  BIVARIATE LEGEND 
+var bivarLegend = L.control({ position: 'bottomright' });
+
+bivarLegend.onAdd = function (map) {
+    var div = L.DomUtil.create('div', 'bivar-legend');
+
+    
+    var html = `
+        <div><b>Income (→)</b></div>
+        <table>
+            <tr>
+                <td style="background:${bivarColors[2][0]}"></td>
+                <td style="background:${bivarColors[2][1]}"></td>
+                <td style="background:${bivarColors[2][2]}"></td>
+            </tr>
+            <tr>
+                <td style="background:${bivarColors[1][0]}"></td>
+                <td style="background:${bivarColors[1][1]}"></td>
+                <td style="background:${bivarColors[1][2]}"></td>
+            </tr>
+            <tr>
+                <td style="background:${bivarColors[0][0]}"></td>
+                <td style="background:${bivarColors[0][1]}"></td>
+                <td style="background:${bivarColors[0][2]}"></td>
+            </tr>
+        </table>
+        <div class="bivar-legend-labels">
+            <span style="float:left;">Low Ski</span>
+            <span style="float:right;">High Ski</span><br>
+        </div>
+    `;
+
+    div.innerHTML = html;
+    return div;
+};
+
+bivarLegend.addTo(mymap);
+
+
+
+
+
+
+ca_income = L.geoJson.ajax("https://raw.githubusercontent.com/codeforamerica/click_that_hood/master/public/data/california-counties.geojson", {
+    style: function (feature) {
+        var name = feature.properties.name;
+        var income = incomeByCounty[name];
+        var skiIntensity = skiIntensityByCounty[name]; 
+        var isSkiCounty = (skiIntensity && skiIntensity > 0);
+
+        if (!isSkiCounty) {
+            
+            return {
+                color: "#000000",
+                weight: 0,
+                fillColor: "#ffffff",
+                fillOpacity: 0
+            };
+        }
+
+        return {
+            color: "#333333",
+            weight: 1,
+            fillColor: getBivariateColor(income, skiIntensity),
+            fillOpacity: 0.8
+        };
+    },
+    onEachFeature: function(feature, layer) {
+        var name = feature.properties.name;
+        var income = incomeByCounty[name];
+        var skiIntensity = skiIntensityByCounty[name];
+        var isSkiCounty = (skiIntensity && skiIntensity > 0);
+
+        if (!isSkiCounty) return;
+
+        var skiText =
+            skiIntensity >= 2 ? "High ski intensity" :
+            skiIntensity === 1 ? "Some ski presence" :
+            "Low/none";
+
+        layer.bindPopup(
+            "<b>" + name + " County</b><br>" +
+            "Average income: $" + (income != null ? income.toLocaleString() : "N/A") + "<br>" +
+            "Ski intensity: " + skiText
+        );
+    }
+});
+
+
+
+
+
+
+ca_income.addTo(mymap);
+ski_listings.addTo(mymap);
+
+
+
+</script>
+</body>
+</html>
+
+
+
+

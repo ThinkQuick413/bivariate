@@ -1,0 +1,3 @@
+This map shows different ski and snowboarding slopes across California. I thought it was interesting to look at the economics that some ski slopes might bring, so for this I used county polygon data with income data. I’m not totally sure why, but I couldn’t get the official government polygon shapefile to work, so I grabbed one from a Leaflet link instead.
+
+Once everything was set up, I created a relationship between the income category colors and the number of ski resorts in each county. Overall, I’m pretty happy with the outcome — you can actually see a pretty clear relationship between economy/personal income and winter tourism with this simple map.
